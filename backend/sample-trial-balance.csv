@@ -1,0 +1,28 @@
+account_code,account_name,debit,credit
+1000,Cash and Bank,150000,0
+1100,Accounts Receivable,320000,0
+1200,Inventory,180000,0
+1500,Property Plant Equipment,2400000,0
+1600,Accumulated Depreciation,0,420000
+2000,Accounts Payable,0,210000
+2100,Accrued Expenses,0,95000
+2200,VAT Payable,0,38000
+3000,Share Capital,0,1500000
+3100,Retained Earnings,0,687000
+4000,Fiber Broadband Revenue,0,540000
+4100,Enterprise Fiber Revenue,0,420000
+4200,International Connectivity Revenue,0,680000
+4300,FTTR Revenue,0,260000
+4400,Other Operating Income,0,8000
+5000,Cost of Goods Sold - Fiber,420000,0
+5100,Cost of Goods Sold - International,310000,0
+6000,Salaries and Wages,540000,0
+6100,Rent and Facilities,180000,0
+6200,Utilities,72000,0
+6300,Marketing and Advertising,95000,0
+6400,Depreciation Expense,140000,0
+6500,Software Licenses and IT,86000,0
+6600,Insurance,42000,0
+6700,Legal and Professional Fees,38000,0
+6800,Maintenance and Support,54000,0
+6900,Travel and Entertainment,28000,0

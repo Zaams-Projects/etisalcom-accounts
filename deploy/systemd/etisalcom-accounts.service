@@ -1,0 +1,39 @@
+# /etc/systemd/system/etisalcom-accounts.service
+# Node backend for Etisalcom Accounts.
+
+[Unit]
+Description=Etisalcom Accounts — Product P&L and Budget Management (Node backend)
+Documentation=https://accounts.etisalcom.net
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=etisalcom
+Group=etisalcom
+WorkingDirectory=/opt/etisalcom-accounts/backend
+EnvironmentFile=/opt/etisalcom-accounts/backend/.env
+ExecStart=/usr/bin/node /opt/etisalcom-accounts/backend/server.js
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=10
+StartLimitIntervalSec=60
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/etisalcom-accounts /var/log/etisalcom-accounts /var/backups/etisalcom-accounts
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=etisalcom-accounts
+
+[Install]
+WantedBy=multi-user.target
