@@ -101,7 +101,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 if [[ "$REPO_ROOT" != "$APP_DIR" && -f "$REPO_ROOT/backend/package.json" ]]; then
   c_info "Copying app from $REPO_ROOT to $APP_DIR…"
-  rsync -a --delete --exclude node_modules --exclude .git "$REPO_ROOT"/ "$APP_DIR"/
+  rsync -a --delete --exclude node_modules --exclude .git --exclude backend/.env "$REPO_ROOT"/ "$APP_DIR"/
 fi
 chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
 
