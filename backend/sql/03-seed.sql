@@ -4,23 +4,44 @@
 -- =====================================================================
 USE etisalcom_accounts;
 
+-- Use DELETE FROM instead of TRUNCATE TABLE because TRUNCATE fails on
+-- InnoDB tables referenced by foreign key constraints even when
+-- FOREIGN_KEY_CHECKS = 0 (MySQL ERROR 3730). DELETE respects FK_CHECKS=0.
+-- AUTO_INCREMENT is reset afterwards so seed inserts with explicit IDs
+-- don't drift from the counter on re-runs.
 SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE user_permissions;
-TRUNCATE TABLE trial_balance_lines;
-TRUNCATE TABLE trial_balances;
-TRUNCATE TABLE budget_lines;
-TRUNCATE TABLE budgets;
-TRUNCATE TABLE expenses;
-TRUNCATE TABLE revenue;
-TRUNCATE TABLE agent_product_targets;
-TRUNCATE TABLE sales_agents;
-TRUNCATE TABLE products;
-TRUNCATE TABLE expense_categories;
-TRUNCATE TABLE allocations;
-TRUNCATE TABLE notifications;
-TRUNCATE TABLE financial_years;
-TRUNCATE TABLE users;
-TRUNCATE TABLE companies;
+DELETE FROM user_permissions;
+DELETE FROM trial_balance_lines;
+DELETE FROM trial_balances;
+DELETE FROM budget_lines;
+DELETE FROM budgets;
+DELETE FROM expenses;
+DELETE FROM revenue;
+DELETE FROM agent_product_targets;
+DELETE FROM sales_agents;
+DELETE FROM products;
+DELETE FROM expense_categories;
+DELETE FROM allocations;
+DELETE FROM notifications;
+DELETE FROM financial_years;
+DELETE FROM users;
+DELETE FROM companies;
+ALTER TABLE user_permissions       AUTO_INCREMENT = 1;
+ALTER TABLE trial_balance_lines    AUTO_INCREMENT = 1;
+ALTER TABLE trial_balances         AUTO_INCREMENT = 1;
+ALTER TABLE budget_lines           AUTO_INCREMENT = 1;
+ALTER TABLE budgets                AUTO_INCREMENT = 1;
+ALTER TABLE expenses               AUTO_INCREMENT = 1;
+ALTER TABLE revenue                AUTO_INCREMENT = 1;
+ALTER TABLE agent_product_targets  AUTO_INCREMENT = 1;
+ALTER TABLE sales_agents           AUTO_INCREMENT = 1;
+ALTER TABLE products               AUTO_INCREMENT = 1;
+ALTER TABLE expense_categories     AUTO_INCREMENT = 1;
+ALTER TABLE allocations            AUTO_INCREMENT = 1;
+ALTER TABLE notifications          AUTO_INCREMENT = 1;
+ALTER TABLE financial_years        AUTO_INCREMENT = 1;
+ALTER TABLE users                  AUTO_INCREMENT = 1;
+ALTER TABLE companies              AUTO_INCREMENT = 1;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
