@@ -1,0 +1,31 @@
+# GitHub Actions: on push to main, SSH into the server and run deploy.sh
+# Secrets to set in GitHub → Settings → Secrets and variables → Actions:
+#   DEPLOY_SSH_HOST   = IP or hostname of the Ubuntu server
+#   DEPLOY_SSH_USER   = a sudo-capable user (e.g. "ubuntu" or "deploy")
+#   DEPLOY_SSH_KEY    = private SSH key (PEM) for that user
+#   DEPLOY_SSH_PORT   = (optional) SSH port, default 22
+
+name: Deploy to accounts.etisalcom.net
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_SSH_HOST }}
+          username: ${{ secrets.DEPLOY_SSH_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_SSH_PORT || 22 }}
+          script: |
+            set -e
+            cd /opt/etisalcom-accounts
+            sudo bash deploy/deploy.sh main
+            sudo systemctl status etisalcom-accounts --no-pager | head -5
