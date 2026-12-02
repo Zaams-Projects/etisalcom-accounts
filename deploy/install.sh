@@ -44,8 +44,15 @@ c_ok "Node $(node -v), npm $(npm -v)"
 
 c_info "Creating system user '$APP_USER'…"
 if ! id -u "$APP_USER" >/dev/null 2>&1; then
-  useradd --system --no-create-home --shell /usr/sbin/nologin "$APP_USER"
+  # --create-home ensures /home/etisalcom exists so npm can write its
+  # cache/logs there. Without it, npm install fails with EACCES trying to
+  # mkdir /home/etisalcom/.npm/_logs.
+  useradd --system --create-home --home-dir /home/etisalcom --shell /usr/sbin/nologin "$APP_USER"
 fi
+# Ensure the home directory exists and is owned by the app user even if
+# the user was created by an older version of this script with --no-create-home.
+mkdir -p /home/etisalcom
+chown "$APP_USER":"$APP_USER" /home/etisalcom
 
 c_info "Creating app directory $APP_DIR…"
 mkdir -p "$APP_DIR"
@@ -78,6 +85,9 @@ fi
 $MYSQL <<SQL
 CREATE DATABASE IF NOT EXISTS \`$DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASS';
+-- Always sync the password to DB_PASS so re-runs don't leave a stale password
+-- that doesn't match the .env file.
+ALTER USER '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASS';
 GRANT ALL PRIVILEGES ON \`$DB_NAME\`.* TO '$DB_USER'@'localhost';
 FLUSH PRIVILEGES;
 SQL
@@ -96,7 +106,9 @@ fi
 chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
 
 c_info "Installing backend npm dependencies…"
-sudo -u "$APP_USER" bash -c "cd $APP_DIR/backend && npm install --omit=dev"
+# Set HOME explicitly so npm can write its cache/logs even if the user's
+# home directory is missing or not writable.
+sudo -u "$APP_USER" env HOME=/home/etisalcom bash -c "cd $APP_DIR/backend && npm install --omit=dev"
 
 # ---------------------------------------------------------------------
 # Write .env (idempotent: only create if missing)
