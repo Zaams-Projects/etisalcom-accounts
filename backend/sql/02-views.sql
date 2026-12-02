@@ -119,24 +119,21 @@ SELECT
   p.name           AS product_name,
   p.is_revenue_account,
   p.cost_is_fixed,
-  -- revenue (allocated amount preferred, else raw)
-  COALESCE(SUM(r.allocated_amount), SUM(r.amount))  AS revenue,
-  -- direct cost: if revenue_account -> 0 ; if cost_is_fixed -> use product cost (revenue independent)
-  -- else revenue * direct_cost_pct
-  SUM(
-    CASE
-      WHEN p.is_revenue_account = 1 THEN 0
-      WHEN p.cost_is_fixed = 1 THEN 0          -- fixed cost handled at expense layer; revenue grows free
-      ELSE COALESCE(SUM(r.allocated_amount), SUM(r.amount)) * p.direct_cost_pct / 100.0
-    END
-  )                                                 AS direct_cost,
-  SUM(
-    CASE
-      WHEN p.is_revenue_account = 1 THEN 0
-      WHEN p.cost_is_fixed = 1 THEN 0
-      ELSE COALESCE(SUM(r.allocated_amount), SUM(r.amount)) * p.indirect_cost_pct / 100.0
-    END
-  )                                                 AS indirect_cost
+  -- revenue: sum of (allocated_amount if present, else amount) per row
+  SUM(COALESCE(r.allocated_amount, r.amount))        AS revenue,
+  -- direct cost: revenue_account or cost_is_fixed -> 0; else revenue * direct_cost_pct
+  -- (CASE is safe without an outer SUM because all CASE inputs are in GROUP BY)
+  CASE
+    WHEN p.is_revenue_account = 1 THEN 0
+    WHEN p.cost_is_fixed = 1 THEN 0
+    ELSE SUM(COALESCE(r.allocated_amount, r.amount)) * p.direct_cost_pct / 100.0
+  END                                               AS direct_cost,
+  -- indirect cost: revenue_account or cost_is_fixed -> 0; else revenue * indirect_cost_pct
+  CASE
+    WHEN p.is_revenue_account = 1 THEN 0
+    WHEN p.cost_is_fixed = 1 THEN 0
+    ELSE SUM(COALESCE(r.allocated_amount, r.amount)) * p.indirect_cost_pct / 100.0
+  END                                               AS indirect_cost
 FROM revenue r
 JOIN financial_years fy ON fy.id = r.fy_id
 JOIN companies      c  ON c.id  = r.company_id
