@@ -15,7 +15,11 @@ CREATE DATABASE IF NOT EXISTS etisalcom_accounts
 USE etisalcom_accounts;
 
 SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 1;
+-- FK checks OFF for the whole drop/recreate section: the script drops parent
+-- tables (companies) before their children (financial_years, users, ...),
+-- which fails with ERROR 3730 on re-runs when tables already exist. With
+-- checks off, drop order is irrelevant. Restored to ON at the end of the file.
+SET FOREIGN_KEY_CHECKS = 0;
 
 -- ---------------------------------------------------------------------
 -- 1. GROUP & COMPANIES
@@ -431,3 +435,6 @@ CREATE TABLE backup_history (
   created_by    VARCHAR(60),               -- 'system' or user email
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+-- Restore FK checks (schema load complete).
+SET FOREIGN_KEY_CHECKS = 1;
