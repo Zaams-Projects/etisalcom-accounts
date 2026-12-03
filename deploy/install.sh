@@ -150,10 +150,20 @@ $MYSQL -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < "$APP_DIR/backend/sql/03-seed.sql
 c_ok "Database schema + seed loaded"
 
 # ---------------------------------------------------------------------
-# Nginx site
+# Nginx site — full HTTPS config if the certificate exists, otherwise
+# an HTTP-only bootstrap config (the HTTPS config would fail nginx -t
+# while the Let's Encrypt certificate is missing).
 # ---------------------------------------------------------------------
+CERT_FILE="/etc/letsencrypt/live/$DOMAIN/fullchain.pem"
 c_info "Installing Nginx site…"
-cp "$SCRIPT_DIR/nginx/etisalcom-accounts.conf" /etc/nginx/sites-available/etisalcom-accounts.conf
+if [[ -f "$CERT_FILE" ]]; then
+  c_info "SSL certificate found — installing full HTTPS config…"
+  cp "$SCRIPT_DIR/nginx/etisalcom-accounts.conf" /etc/nginx/sites-available/etisalcom-accounts.conf
+else
+  c_warn "No SSL certificate yet — installing HTTP-only bootstrap config…"
+  cp "$SCRIPT_DIR/nginx/etisalcom-accounts-http.conf" /etc/nginx/sites-available/etisalcom-accounts.conf
+  c_warn "Site is reachable over HTTP only. Run deploy/issue-cert.sh after DNS is pointed at this server."
+fi
 ln -sf /etc/nginx/sites-available/etisalcom-accounts.conf /etc/nginx/sites-enabled/etisalcom-accounts.conf
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
@@ -188,17 +198,20 @@ chmod +x /usr/local/bin/etisalcom-backup.sh
 ( crontab -l 2>/dev/null | grep -v etisalcom-backup; echo "0 2 * * * /usr/local/bin/etisalcom-backup.sh >> /var/log/etisalcom-accounts/backup-cron.log 2>&1" ) | crontab -
 
 # ---------------------------------------------------------------------
-# Certbot — only issue if DNS already resolves here, otherwise defer
+# Certbot — only issue if DNS already resolves here, otherwise defer.
+# issue-cert.sh does the full flow: certonly (webroot) + swap in the
+# full HTTPS nginx config + reload.
 # ---------------------------------------------------------------------
 c_info "Checking DNS for $DOMAIN…"
 SERVER_IP=$(curl -s4 ifconfig.me || echo "")
 DOMAIN_IP=$(dig +short "$DOMAIN" A 2>/dev/null | head -1 || echo "")
 if [[ -n "$SERVER_IP" && "$SERVER_IP" == "$DOMAIN_IP" ]]; then
   c_ok "DNS resolves to this server ($DOMAIN_IP). Issuing SSL certificate…"
-  certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m admin@etisalcom.com --redirect || \
-    c_warn "Certbot could not issue the certificate. Run deploy/issue-cert.sh after DNS is correct."
+  bash "$SCRIPT_DIR/issue-cert.sh" || \
+    c_warn "Could not issue the certificate. Run deploy/issue-cert.sh after DNS is correct."
 else
   c_warn "DNS for $DOMAIN does not point here yet (server=$SERVER_IP, domain=$DOMAIN_IP)."
+  c_warn "The HTTP bootstrap config stays active until the certificate is issued."
   c_warn "After updating DNS, run:  sudo bash $SCRIPT_DIR/issue-cert.sh"
 fi
 
